@@ -22,10 +22,28 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK 37
+      # Instala as ferramentas estáveis. O SDK Android 17/API 37 é Preview,
+      # por isso é instalado abaixo através do Android CLI e do canal Canary.
+      - name: Configurar Android SDK base
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
+          packages: 'platform-tools'
+
+      - name: Instalar Android 17 SDK (API 37 Preview)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ANDROID_CLI=$(find "$ANDROID_HOME/cmdline-tools" -type f -name android -print -quit)
+          if [ -z "$ANDROID_CLI" ]; then
+            echo "ERRO: Android CLI não encontrado em $ANDROID_HOME/cmdline-tools"
+            find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f | head -50
+            exit 1
+          fi
+          echo "Android CLI: $ANDROID_CLI"
+          "$ANDROID_CLI" --version
+          "$ANDROID_CLI" sdk install --canary platforms/android-37.0 build-tools/37.0.0
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          test -d "$ANDROID_HOME/build-tools/37.0.0"
 
       - name: Configurar Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -37,7 +55,8 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           java -version
           gradle --version
-          sdkmanager --version
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          test -d "$ANDROID_HOME/build-tools/37.0.0"
 
       - name: Descompactar projeto
         run: |
