@@ -13,39 +13,32 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Obter o repositorio
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Instalar Java
       - name: Configurar Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Instalar Android SDK
-      - name: Configurar Android SDK
+      - name: Configurar Android SDK 37
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-37 build-tools;36.0.0'
 
-      # 4. Configurar Gradle
-      - name: Configurar Gradle
+      - name: Configurar Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '9.3.1'
 
-      # 5. Confirmar ferramentas
-      - name: Verificar Android SDK
+      - name: Verificar ferramentas
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          which sdkmanager
+          java -version
+          gradle --version
           sdkmanager --version
 
-      # 6. Escolher e descompactar o ZIP mais recente (Toque_*.zip)
-      #    Nao e preciso editar este ficheiro quando sai uma versao nova:
-      #    basta carregar o ZIP novo (ex.: Toque_3_0_Chat.zip) para o repositorio.
       - name: Descompactar projeto
         run: |
           ls -la
@@ -60,7 +53,6 @@ jobs:
           mkdir -p build_src
           unzip -o "$ZIP" -d build_src
 
-      # 7. Encontrar a pasta do projeto (raiz do ZIP ou uma subpasta)
       - name: Verificar projeto
         run: |
           if [ -f build_src/settings.gradle.kts ]; then
@@ -78,14 +70,14 @@ jobs:
           ls -la "$DIR"
           test -f "$DIR/settings.gradle.kts"
           test -f "$DIR/app/build.gradle.kts"
+          grep -q 'compileSdk = 37' "$DIR/app/build.gradle.kts"
+          grep -q 'version "9.1.1"' "$DIR/build.gradle.kts"
 
-      # 8. Compilar APK
       - name: Compilar
         run: |
           cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon --stacktrace
 
-      # 9. Guardar o APK tambem como artefacto (copia de seguranca)
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:
@@ -93,7 +85,6 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      # 10. Publicar APK numa release
       - name: Publicar APK numa release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
